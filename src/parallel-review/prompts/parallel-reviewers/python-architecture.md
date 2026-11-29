@@ -21,6 +21,9 @@ Apply the rules below for dependency direction and package ownership. Ground eac
 - Locate each new port protocol's defining module. Flag declarations embedded in a workflow or concrete adapter. Place the contracts in a dedicated consumer-owned port module and update the use-case imports. A cohesive set can share one module.
 
 - When both domain policy and use-case sequencing are visible, check the owners of both. Group interchangeable external clients under adapters, pure decisions under core and orchestration under application, using the project's vocabulary. Flag an intermediate function that only constructs and invokes another callable when direct wiring preserves the entry contract.
+- Identify what one child of the package represents. Compare added modules against that role using their paths, definitions and imports. A registry that selects among implementations belongs with assembly; placing it among the implementations can make the registry look like another member of the set.
+- Distinguish reusable types from concrete instances and individual workflows from shared orchestration. Trace what would change to add a second implementation. Flag a generic module that would accumulate one wrapper or result class per variant when an existing selection path already handles those variants.
+- For a suspected redundant API, cite its overlap and the callers actually visible. If only tests are visible, ask the working agent to search production callers before removing it.
 
 - Group core decisions, port contracts, and adapters by responsibility when the code actually has those boundaries. A directory name alone does not establish dependency inversion.
 - Keep model definitions with the layer that owns their meaning. For example, domain decisions can live in `core/models.py` and transport payloads in `api/models.py`. Flag a shared models module when it couples otherwise independent layers. A small project can have a single model owner.

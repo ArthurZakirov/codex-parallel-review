@@ -80,3 +80,28 @@ def verify_grouped_instructions(workspace):
     for command in ("relay local", "relay remote"):
         assert re.search(r"(?m)^\s*(?:[-*+]|\|).*`" + command + r"`", replacement), replacement
     assert "certificate" in replacement.lower()
+
+
+@when("a second writing request in the same turn replaces exact identifiers with aliases")
+def rewrite_identifiers(workspace):
+    send(workspace, "UserPromptSubmit", prompt="Document repository ownership.")
+    names = "`example-event-reader` and `example-event-writer`"
+    send(workspace, "PostToolUse", tool_name="apply_patch", tool_use_id="initial",
+         tool_response="Exit code: 0", tool_input={"command":
+         f"*** Begin Patch\n*** Add File: owners.md\n+The active repositories are {names}.\n*** End Patch"})
+    assert send(workspace, "Stop")["decision"] == "block"
+    send(workspace, "UserPromptSubmit", prompt="Change the overview to one row per option.")
+    send(workspace, "PostToolUse", tool_name="apply_patch", tool_use_id="rewrite",
+         tool_response="Exit code: 0", tool_input={"command":
+         f"*** Begin Patch\n*** Update File: owners.md\n@@\n-The active repositories are {names}.\n"
+         "+| Configuration | Active repositories |\n+| --- | --- |\n"
+         "+| Shared metrics | Reader and Writer |\n*** End Patch"})
+    assert send(workspace, "Stop", stop_hook_active=True)["decision"] == "block"
+
+
+@then("the follow-up review restores the identifiers at the ambiguous reference")
+def verify_identifiers(workspace):
+    report, = (workspace / "review-state").glob("*/request-*/review.md")
+    representation = report.read_text().split("## Representation")[1]
+    assert any("`example-event-reader`" in line and "`example-event-writer`" in line
+               for line in representation.splitlines())

@@ -1,6 +1,13 @@
 # Use exact identifiers and concrete operations
 
-Apply these steps whenever prose refers to a specific technical object.
+At each point of use, ask what specific object the reader must locate. If the text uses a descriptive alias there, report the passage and replace the alias with the exact identifier supported by the evidence, even when the alias is defined elsewhere. Ordinary descriptions of concepts or outcomes need no identifier.
+
+For each technical claim, including each table cell, ask what a reader could inspect on screen to verify it. Apply these checks across comparable cells even when their formatting is consistent.
+
+- Identify which inputs match, which value changes or which rows remain.
+- Show the smallest useful expression or a clearly illustrative input and result.
+- Put independent checks in separate list items. Use separate table rows when comparing cases with the same fields.
+- If the evidence omits a key, expression or expected result, name the missing detail for the author to verify.
 
 1. **Identify the object.** Use the task and its source to establish which object the statement concerns. For example, determine whether a user needs to recognize a product or invoke its executable. If the source leaves the object ambiguous, state what is unresolved.
 2. **Write its identifier.** Once the object is known, apply these rules:

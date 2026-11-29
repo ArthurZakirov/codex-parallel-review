@@ -1,11 +1,13 @@
 """Review only the recorded patch sections assigned to each perspective."""
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor, as_completed
 import os
 from pathlib import Path
 import subprocess
-from tempfile import TemporaryDirectory
+from tempfile import NamedTemporaryFile, TemporaryDirectory
+from time import monotonic
 
 PROMPTS = Path(__file__).resolve().parents[2] / "prompts"
+REVIEW_SECONDS = 240
 ROLES = {
     "code": ("experience", "function-readability", "entry-point-design", "port-contracts-and-bindings",
              "package-and-policy-ownership", "error-ownership", "correctness"),
@@ -14,11 +16,16 @@ ROLES = {
 ROLES["python"] = (*ROLES["code"], "module_ordering", "python-api", "python-function-design", "python-architecture")
 
 
-def parallel_review(groups: dict[str, list[str]]) -> str:
-    return review_batches([groups], _review_scope())
+class ReviewerFailure(RuntimeError):
+    """Safe diagnostic for the review handoff."""
 
 
-def review_batches(batches: list[dict[str, list[str]]], boundary: str) -> str:
+def parallel_review(groups: dict[str, list[str]], report: Path | None = None) -> str:
+    return review_batches([groups], _review_scope(), deadline=monotonic() + REVIEW_SECONDS, report=report)
+
+
+def review_batches(batches: list[dict[str, list[str]]], boundary: str, *,
+                   deadline: float | None = None, report: Path | None = None) -> str:
     jobs = []
     for groups in batches:
         by_role: dict[str, list[str]] = {}
@@ -26,14 +33,41 @@ def review_batches(batches: list[dict[str, list[str]]], boundary: str) -> str:
             for role in ROLES[category]:
                 by_role.setdefault(role, []).extend(sections)
         jobs.extend((role, "\n".join(sections), boundary) for role, sections in by_role.items())
-    with ThreadPoolExecutor(max_workers=min(5, len(jobs))) as pool:
-        reports = list(pool.map(_review, jobs))
-    return "# Parallel review\n\n" + "\n".join(reports)
+    sections = [f"## {role.capitalize()}\n\nReview pending.\n" for role, _, _ in jobs]
+    with ThreadPoolExecutor(max_workers=min(5, len(jobs)) or 1) as pool:
+        futures = {pool.submit(_review, job, deadline): index for index, job in enumerate(jobs)}
+        for future in as_completed(futures):
+            index = futures[future]
+            sections[index] = _review_result(future, jobs[index][0])
+            if report is not None:
+                _write_checkpoint(report, sections)
+    return "# Parallel review\n\n" + "\n".join(sections)
 
 
-def _review(job: tuple[str, str, str]) -> str:
+def _review_result(future: Future[str], role: str) -> str:
+    try:
+        return future.result()
+    except Exception as error:
+        # Keep diagnostics bounded. Raw CLI output can contain private data.
+        reason = type(error).__name__
+        if isinstance(error, subprocess.TimeoutExpired):
+            reason = f"deadline reached after {error.timeout:.1f}s waiting for codex exec"
+        elif isinstance(error, ReviewerFailure):
+            reason = str(error)
+        return f"## {role.capitalize()}\n\nReview incomplete ({reason}).\n"
+
+
+def _write_checkpoint(report: Path, sections: list[str]) -> None:
+    with NamedTemporaryFile(mode="w", dir=report.parent, delete=False) as checkpoint:
+        checkpoint.write("# Parallel review\n\n" + "\n".join(sections))
+    Path(checkpoint.name).replace(report)
+
+
+def _review(job: tuple[str, str, str], deadline: float | None) -> str:
     role, patch, boundary = job
     guidance = _guidance_for(role)
+    if role in {"reader", "standards"}:
+        guidance += "\n\n" + (PROMPTS / "shared/peer-consistency.md").read_text()
     if role == "module_ordering":
         guidance = "Check the supplied Python changes against these module-ordering rules.\n\n" + guidance
     prompt = (f"Review the supplied evidence. Cite the file path and evidence for "
@@ -59,11 +93,15 @@ def _review(job: tuple[str, str, str]) -> str:
                    "-c", 'default_permissions="review"', "-c", 'permissions.review.filesystem={":minimal"="read"}',
                    "--disable", "hooks", "--disable", "plugins", "--disable", "apps",
                    "--disable", "shell_tool", "--disable", "unified_exec", "-"]
-        result = subprocess.run(command, input=prompt, cwd=workspace, timeout=240,
+        remaining = REVIEW_SECONDS if deadline is None else deadline - monotonic()
+        if remaining <= 0:
+            raise ReviewerFailure("deadline reached before launch")
+        result = subprocess.run(command, input=prompt, cwd=workspace, timeout=remaining,
                                 text=True, capture_output=True,
                                 env={k: v for k, v in os.environ.items() if not k.endswith("_API_KEY") or k == "OPENAI_API_KEY"})
     if result.returncode or not result.stdout.strip():
-        raise RuntimeError(f"{role} reviewer returned no usable report (exit {result.returncode}). Check Codex login and PARALLEL_REVIEW_MODEL.")
+        raise ReviewerFailure(f"codex exec exited {result.returncode} without a usable report. "
+                              "Check Codex login and PARALLEL_REVIEW_MODEL")
     return f"## {role.capitalize()}\n\n{result.stdout.strip()}\n"
 
 

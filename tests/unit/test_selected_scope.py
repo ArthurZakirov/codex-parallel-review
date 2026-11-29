@@ -40,7 +40,7 @@ def test_each_reviewer_receives_only_its_file_type(tmp_path, monkeypatch, filena
         path.write_text(path.name)
 
     jobs = {}
-    def capture(job):
+    def capture(job, deadline):
         role, evidence, _ = job
         assert role not in jobs
         jobs[role] = evidence

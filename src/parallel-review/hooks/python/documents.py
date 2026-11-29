@@ -108,6 +108,27 @@ def _evidence(path: str, before: str | None, after: str) -> str:
     diff = "\n".join(difflib.unified_diff(old, new, fromfile=path, tofile=path, n=0, lineterm=""))
     boundaries = [0] + [i for i, line in enumerate(new) if i and re.match(r"^#{1,6}\s", line)] + [len(new)]
     edits = [(a, max(a+1, b)) for tag, _, _, a, b in difflib.SequenceMatcher(None, old, new, autojunk=False).get_opcodes() if tag != "equal"]
-    sections = ["\n".join(new[start:end]) for start, end in zip(boundaries, boundaries[1:])
-                if any(a < end and b > start for a, b in edits)]
+    sections = []
+    parents = []
+    peer_groups = {}
+    changed_groups = set()
+    for start, end in zip(boundaries, boundaries[1:]):
+        changed = any(a < end and b > start for a, b in edits)
+        if changed:
+            sections.append("\n".join(new[start:end]))
+        heading = re.match(r"^(#{1,6})\s", new[start]) if start < end else None
+        if heading:
+            level = len(heading[1])
+            while parents and parents[-1][0] >= level:
+                parents.pop()
+            group = (parents[-1][1] if parents else None, level)
+            parents.append((level, start))
+            if changed:
+                changed_groups.add(group)
+            else:
+                peer_groups.setdefault(group, []).append((start, end))
+
+    for group in sorted(changed_groups, key=lambda item: (item[0] or 0, item[1])):
+        for start, end in peer_groups.get(group, []):
+            sections.append("Sibling section (comparison context only):\n" + "\n".join(new[start:end]))
     return diff + "\nEnclosing sections (context only):\n" + "\n".join(sections)

@@ -9,3 +9,8 @@ Feature: Independent review of a completed request
     Given a completed request in a sample workspace
     When the user edits a paragraph containing setup and two alternative commands
     Then the Markdown reviewer proposes ordered steps with grouped alternatives and preserves the prerequisite
+
+  Scenario: A follow-up replaces source identifiers with descriptive aliases
+    Given a completed request in a sample workspace
+    When a second writing request in the same turn replaces exact identifiers with aliases
+    Then the follow-up review restores the identifiers at the ambiguous reference
