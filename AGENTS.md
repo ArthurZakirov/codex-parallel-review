@@ -1,7 +1,26 @@
 # Developing Parallel Review hooks
 
-When editing hook Python or prompts, run `./develop` from the worktree you will edit. The installed entry point uses that checkout on the next event in this Codex thread. Other threads retain their own selections. A shell edit, an agent patch and an editor save all take effect the same way.
+## One-time setup
 
-Use a new user turn to observe submission-prompt changes. Use a reviewable edit to observe reviewer or handoff changes. Run `./develop --off` before removing the worktree, or select another worktree from the same chat.
+Run `./install parallel-review` once to install the hook entry point, [`entry.py`](src/parallel-review/hooks/python/entry.py).
 
-Install the version containing the development entry point once. Test changes to the entry point, event registrations, matchers or plugin metadata in an isolated installation. Those changes affect the installed registration and may require renewed trust.
+## Editing hook Python or prompts
+
+1. Run `./develop` from the worktree you will edit.
+   - On this thread’s next hook event, `entry.py` loads the handler from that checkout.
+   - Each thread has its own selection.
+2. Save your changes and trigger the relevant event.
+   - For submission prompts, start a new user turn to trigger `UserPromptSubmit`.
+   - For reviewer or handoff prompts, make a reviewable edit and let the turn reach `Stop`.
+   - The handler loads saved changes regardless of which editing tool wrote them.
+3. Before removing the worktree, run `./develop --off` or select another worktree with `./develop` in the same chat.
+
+## Testing installed registration
+
+Use an isolated installation when changing any of these installed components:
+
+- The hook entry point in [`entry.py`](src/parallel-review/hooks/python/entry.py)
+- Event registrations or matchers in [`hooks.json`](src/parallel-review/hooks/hooks.json)
+- Plugin metadata in [`plugin.json`](src/parallel-review/.codex-plugin/plugin.json)
+
+Changes to the installed registration may require renewed trust.
