@@ -57,7 +57,11 @@ With `2`, review-guided edits can trigger one verification pass. Use `0` for no 
 
 ## Review existing files from chat
 
-Invoke `$review-scope` and name the files, folders, or repository to inspect. For example:
+Invoke `$review-scope` and name the files, folders, or repository to inspect.
+
+Directory selections include existing sibling names recursively, even in a clean checkout.
+Ask for a tree-only review to inspect organization without sending file contents.
+Automatic reviews check sibling names only when observed paths change.
 
 > $review-scope Review README.md and everything under docs/. Focus on instructions that bury command choices in prose. Apply the confirmed fixes.
 

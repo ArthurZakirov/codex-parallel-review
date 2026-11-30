@@ -28,6 +28,23 @@ def test_overlapping_paths_include_complete_nested_files_once(tmp_path):
     assert "1 | pass" in batch["python"][0]
 
 
+def test_tree_only_reviews_existing_groups_once_without_opening_files(tmp_path, monkeypatch):
+    import json
+    import sys
+    folder = tmp_path / "collection"
+    folder.mkdir()
+    (tmp_path / "loose.bin").write_bytes(b"\xff")
+    (folder / "grouped.bin").touch()
+    jobs = []
+    monkeypatch.setattr(review, "review_batches", lambda batches, boundary: jobs.extend(batches) or "report")
+    monkeypatch.setattr(sys, "argv", ["review.py", "--tree-only", "--", str(tmp_path), str(folder)])
+    review.main()
+    batch, = jobs
+    root, nested = map(json.loads, batch["tree"])
+    assert root["compare_possible_owners"] == {"loose.bin": ["collection/grouped.bin"]}
+    assert nested["children"] == ["grouped.bin"]
+
+
 @pytest.mark.parametrize("filenames", [("guide.MD",), ("service.py",), ("app.ts",),
                                        ("guide.MD", "service.py", "app.ts", "types.pyi")])
 @pytest.mark.parametrize("workflow", ["manual", "hook"])

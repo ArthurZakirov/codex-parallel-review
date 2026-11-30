@@ -54,6 +54,31 @@ def test_reviews_only_accepted_edits_once_and_for_their_own_turn(hook):
     assert len(calls) == 2
 
 
+def test_tree_evidence_follows_moves_but_skips_content_edits(hook, tmp_path):
+    import json
+    send, calls = hook
+    repo = tmp_path / "repo"
+    left, right = repo / "first", repo / "second"
+    left.mkdir(parents=True)
+    right.mkdir()
+    source = left / "named.data"
+    source.touch()
+    event = dict(cwd=str(repo), tool_name="exec_command", tool_use_id="change", tool_input={"cmd": "true"})
+    send("PreToolUse", **event)
+    source.write_text("changed")
+    send("PostToolUse", **event)
+    assert send("Stop") == {} and not calls
+    event["tool_use_id"] = "move"
+    send("PreToolUse", **event)
+    source.rename(right / source.name)
+    send("PostToolUse", **event)
+    send("Stop")
+    groups, = calls
+    changes = {record["parent"]: record for record in map(json.loads, groups["tree"])}
+    assert set(changes) == {str(left), str(right)}
+    assert changes[str(left)]["before"] == changes[str(right)]["after"] == [source.name]
+
+
 def test_mixed_patch_routes_by_destination_including_move(hook):
     send, calls = hook
     event = patch("unused", "", "mixed")
@@ -218,4 +243,10 @@ def test_generator_from_subdirectory_commits_a_sibling_file(hook, tmp_path):
     subprocess.run(["sh", "generate"], cwd=scripts, check=True)
     send("PostToolUse", **event)
     send("Stop")
-    assert calls == [{"markdown": [f"New document {repo}/output.md:\ngenerated\n"]}]
+    import json
+    groups, = calls
+    assert groups["markdown"] == [f"New document {repo}/output.md:\ngenerated\n"]
+    change, = map(json.loads, groups["tree"])
+    assert change["parent"] == str(repo)
+    assert set(change["after"]) - set(change["before"]) == {"output.md"}
+    assert change["directory_children"]["scripts/"] == ["generate"]

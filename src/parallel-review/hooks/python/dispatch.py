@@ -28,6 +28,8 @@ def handle(event: dict) -> dict:
             # Keep the native patch as the change record; snapshots add section context.
             if observed.get("markdown") and groups.get("markdown"):
                 groups["markdown"].extend(observed["markdown"])
+            if "tree" in observed and str(event.get("tool_response", "")).startswith("Exit code: 0"):
+                groups["tree"] = observed["tree"]
         else:
             groups.update(observed)
         if groups:

@@ -4,6 +4,11 @@ Inspect the tree with `rg --files` or `find`, then read comparable modules. Trac
 
 Check the proposed tree against these ownership rules before registering paths.
 
+For each proposed new or moved path, compare the names of its immediate siblings.
+Identify what each name tells a maintainer about where the next item belongs and resolve competing placement criteria before editing.
+For a proposed loose file beside a category directory, inspect that directory's children and compare their purpose with the file's intended consumer.
+Compare the proposed nesting with the same responsibility in peer components and preserve differences that serve an identifiable purpose.
+
 - **Application orchestration.** The application sequences core operations and calls to ports. Trace which inputs it acquires, which decision it asks core to make, and which resulting action it sends to a port.
 - **Proposed paths.** For each new single-purpose module, name its intended primary public function or class in the placement entry. Derive the filename from that symbol. A provider-named client module should expose that client. For a standalone adapter function use the action name, retaining provider context where it identifies the implementation.
 - **Invocation.** Sketch the handler's call site. After parsing, invoke one application operation and present its result. A handler may construct a use-case object with named inputs and call its `run()` method, or call a configured function directly. The method or function owns the actual sequence. Bind concrete adapters in composition. If the handler first calls a factory and then invokes the returned callable, revise the design so it receives or imports the configured operation instead. Keep credentials and service access lazy so help and parsing work independently.
