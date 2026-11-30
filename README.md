@@ -73,6 +73,10 @@ Automatic reviews check sibling names only when observed paths change.
 
 The skill sends complete files to the applicable review roles, saves their findings in a temporary `review.md`, and hands the report to the current chat. Folder selection includes supported code and Markdown recursively, including ignored files. Git metadata and symbolic links are skipped. Select a narrower folder when generated dependencies would add unnecessary reviews.
 
+After Markdown repairs, the invoking chat checks each accepted finding against the saved passage.
+The runner stores the original Markdown beside the initial report and uses `--verify-markdown PATH_TO_INITIAL_REPORT` for one follow-up review of changed sections.
+The follow-up works outside Git and skips unchanged files.
+
 ## Tests
 
 1. Install the test dependencies with `python3 -m pip install -r tests/requirements.txt`.

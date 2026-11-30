@@ -28,6 +28,28 @@ def test_overlapping_paths_include_complete_nested_files_once(tmp_path):
     assert "1 | pass" in source_batch["python"][0]
 
 
+def test_verification_reviews_only_saved_markdown_repairs(tmp_path, monkeypatch, capsys):
+    import sys
+    edited = tmp_path / "edited.md"
+    edited.write_text("# Old section\nUnaffected text.\n## Decision\nChoose a method.\n")
+    (tmp_path / "other.md").write_text("Separate document.")
+    runs = []
+    monkeypatch.setattr(review, "review_batches", lambda batches, scope: runs.append((batches, scope)) or "report")
+    monkeypatch.setattr(sys, "argv", ["review.py", "--", str(tmp_path)])
+    review.main()
+    initial = Path(capsys.readouterr().out.strip())
+    assert "No saved Markdown changes" in review.verify_markdown(initial).read_text()
+    assert len(runs) == 1
+    edited.write_text(edited.read_text().replace("Choose a method.", "Choose one of three methods."))
+    review.verify_markdown(initial)
+    batches, scope = runs[1]
+    batch, = batches
+    evidence, = batch["markdown"]
+    assert "## Decision" in evidence and "+Choose one of three methods." in evidence
+    assert "Unaffected text" not in evidence and "other.md" not in evidence
+    assert "persistent obstacle" in scope
+
+
 def test_manual_review_rejects_free_text_criteria(monkeypatch):
     import sys
     monkeypatch.setattr(sys, "argv", ["review.py", "--focus", "invented criteria", "--", "sample.md"])

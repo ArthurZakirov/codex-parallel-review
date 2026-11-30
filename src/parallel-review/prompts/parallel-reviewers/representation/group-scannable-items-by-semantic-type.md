@@ -2,6 +2,8 @@
 
 Follow these **grouping rules**:
 
+- **Expose announced sets.** When prose announces choices, questions or other independently useful items and immediately enumerates them inline, keep the lead-in and render each member on its own line. Use bullets for independent choices and numbering for order or stable references. Preserve conjunctions inside a single item. Link to later sections only when the destinations exist and aid navigation.
+
 - **Expose separate peers.** Give independently checkable requirements, behaviors or outcomes their own list items. Check comma-separated clauses for hidden peers. Keep each condition with its consequence and each action with its qualifications.
 - **Separate different semantic types.** When adjacent items serve different purposes, give each type its own accurately named group, whether the types are changes, steps, reasons, alternatives, evidence, constraints, examples, decisions, or anything else. These are **examples, not a closed list**; derive the categories from the content.
 - **Keep connected material together.** Do not create a new group merely because two sentences differ in wording. Split when readers need to recognize a change in semantic role, not simply to increase the number of headings.

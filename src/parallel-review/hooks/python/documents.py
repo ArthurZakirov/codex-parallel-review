@@ -104,7 +104,7 @@ def capture(event: dict, directory: Path) -> dict[str, list[str]]:
         if old == new:
             continue
         category = kind(Path(path))
-        evidence = _evidence(path, old, new or "") if category == "markdown" else (
+        evidence = markdown_edit_evidence(path, old, new or "") if category == "markdown" else (
             "\n".join(difflib.unified_diff((old or "").splitlines(), (new or "").splitlines(),
                                           fromfile=path, tofile=path, lineterm="")))
         if evidence:
@@ -129,7 +129,7 @@ def _snapshot_targets(roots: Iterator[Path] | set[Path], files: Iterator[Path] |
     return contents
 
 
-def _evidence(path: str, before: str | None, after: str) -> str:
+def markdown_edit_evidence(path: str, before: str | None, after: str) -> str:
     if before is None:
         return f"New document {path}:\n{after}"
     old, new = before.splitlines(), after.splitlines()
