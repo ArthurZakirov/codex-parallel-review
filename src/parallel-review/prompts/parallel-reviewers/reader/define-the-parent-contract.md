@@ -25,3 +25,7 @@ Apply these **parent-contract rules at every level**, not only beneath headings:
 - **Identify real sequences.** Number actions only when order matters. Use identifiers such as P1/P2 for principles when later references benefit; the digits do not automatically imply execution order.
 - **Reapply inside containers.** Repeat the same semantic-role test for bullet groups, explanatory paragraphs, table cells, diagram descriptions, and nested sections. A new representation does not exempt its contents from these rules.
 - **Avoid redundant labels.** A genuinely continuous explanation can remain prose under an existing label. Do not manufacture extra headings for every sentence; add a new label or peer group when the **reader-facing role changes**.
+
+**Review test.** Read the title and the lead-in before each group, including the first group of sections.
+Check whether a reader can tell what the children represent and whether to choose among them or follow them in sequence.
+For a guide with independently selectable actions, propose a short action selector with links to the matching headings when it helps the reader choose a starting point.

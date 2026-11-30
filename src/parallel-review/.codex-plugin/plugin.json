@@ -1,6 +1,6 @@
 {
   "name": "parallel-review",
-  "version": "0.16.0",
+  "version": "0.16.1",
   "description": "Review code and Markdown edits from native patches and shell commands.",
   "skills": "./skills/",
   "hooks": "./hooks/hooks.json"
