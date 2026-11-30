@@ -8,7 +8,9 @@ description: Run Parallel Review retrospectively on user-selected files, recursi
 1. **Resolve the selection.** Interpret paths in the user's intended workspace. For “this repository,” use its Git worktree root. Ask for the target if unspecified.
 2. **Launch the reviewers.** Run [scripts/review.py](scripts/review.py) with Python 3, resolving the script relative to this installed skill. Pass the selection as arguments:
    - `--focus` takes the optional scope guidance as one string.
+   - Directory selections include a sibling-coherence review throughout the current subtree, including existing paths.
+   - Use `--tree-only` for a request limited to file and folder organization.
    - `--` precedes the selected paths, each passed as a separate argument.
-3. **Read the report.** Wait for the runner to print the path to `review.md`. The reviewers need Codex login and network access. If the sandbox blocks access, use the host’s standard approval flow for the invocation.
+3. **Read the report.** Announce when the runner starts, then link `review.md` as soon as it finishes. The reviewers need Codex login and network access. If the sandbox blocks access, use the host’s standard approval flow for the invocation.
 4. **Verify the findings.** Compare each finding with the current file and requested focus. Apply confirmed fixes in the invoking chat. For a findings-only request, hand over the report.
 5. **Verify the result.** Re-read changed passages from disk and check the diff. Give the user the report location, fixes applied, and reasons for skipping any findings.

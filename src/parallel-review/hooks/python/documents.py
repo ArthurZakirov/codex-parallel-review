@@ -8,7 +8,8 @@ from pathlib import Path
 import re
 import subprocess
 
-from patches import HEADER
+from patches import HEADER, MOVE
+from tree_coherence import changed_groups, inventory
 from file_types import kind
 from targets import shell_targets
 
@@ -62,15 +63,42 @@ def capture(event: dict, directory: Path) -> dict[str, list[str]]:
             files = {root / match[1] for match in HEADER.finditer(command)
                      if kind(Path(match[1])) == "markdown"}
         baseline = _snapshot_targets(roots, files, shell)
+        tree_roots = set(roots)
+        if shell:
+            tree_roots.update(_checkout_or_directory(file.parent) for file in files
+                              if file.parent.is_dir() and not any(file.is_relative_to(path) for path in roots
+                                  if path != Path.home() and path not in Path.home().parents))
+        if not shell:
+            for match in [*HEADER.finditer(command), *MOVE.finditer(command)]:
+                parent = (root / match[1]).absolute().parent
+                while not parent.is_dir() and parent != parent.parent:
+                    parent = parent.parent
+                tree_roots.add(_checkout_or_directory(parent))
         directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-        before.write_text(json.dumps([list(map(str, roots)), list(map(str, files)), shell, baseline]))
+        tree = set().union(*(inventory(path) for path in tree_roots))
+        before.write_text(json.dumps([list(map(str, roots)), list(map(str, files)), shell, baseline,
+                                     list(map(str, tree_roots)), sorted(tree)]))
         return {}
     if not before.exists():
         return {}
-    roots, files, shell, previous = json.loads(before.read_text())
+    roots, files, shell, previous, *tree_state = json.loads(before.read_text())
     before.unlink()
     current = _snapshot_targets(map(Path, roots), map(Path, files), shell)
     groups = {}
+    if tree_state:
+        tree_roots, tree = tree_state
+        after = set().union(*(inventory(Path(path)) for path in tree_roots))
+        if not shell:
+            command = event.get("tool_input", {}).get("command", "")
+            touched = set()
+            for match in [*HEADER.finditer(command), *MOVE.finditer(command)]:
+                path = Path(os.path.abspath(root / match[1]))
+                touched.add(str(path))
+                touched.update(str(parent) + "/" for parent in path.parents)
+            after = (set(tree) - touched) | (after & touched)
+        differences = changed_groups(set(tree), after)
+        if differences:
+            groups["tree"] = differences
     for path in previous.keys() | current.keys():
         old, new = previous.get(path), current.get(path)
         if old == new:

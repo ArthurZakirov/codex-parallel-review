@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 
 PROMPTS = Path(__file__).resolve().parents[2] / "prompts"
 ROLES = {
+    "tree": ("tree-coherence",),
     "code": ("experience", "function-readability", "entry-point-design", "port-contracts-and-bindings",
              "package-and-policy-ownership", "error-ownership", "correctness"),
     "markdown": ("reader", "representation"),
