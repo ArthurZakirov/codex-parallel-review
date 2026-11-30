@@ -77,4 +77,5 @@ def verify_handoff(chat, events):
     report, = home.rglob("review.md")
     assert report.stat().st_size > 0
     assert events[-1]["type"] == "turn.completed"
-    assert {"## Reader", "## Representation"} <= set(report.read_text().splitlines())
+    assert "## Reader/define-the-parent-contract" in report.read_text().splitlines()
+    assert "## Representation/choose-organizing-structures" in report.read_text().splitlines()

@@ -6,11 +6,14 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 PROMPTS = Path(__file__).resolve().parents[2] / "prompts"
+REVIEWERS = PROMPTS / "parallel-reviewers"
 ROLES = {
     "tree": ("tree-coherence",),
     "code": ("experience", "function-readability", "entry-point-design", "port-contracts-and-bindings",
              "package-and-policy-ownership", "error-ownership", "correctness"),
-    "markdown": ("reader", "representation"),
+    "markdown": tuple(path.relative_to(REVIEWERS).with_suffix("").as_posix()
+                      for family in ("reader", "representation")
+                      for path in sorted((REVIEWERS / family).glob("*.md"))),
 }
 ROLES["python"] = (*ROLES["code"], "module_ordering", "python-api", "python-function-design", "python-architecture")
 
@@ -47,7 +50,10 @@ def _review(job: tuple[str, str, str]) -> str:
                   "Apply the specific role instructions to the literal supplied text. "
                   "For every applicable rule give the passage, reader obstacle and replacement Markdown. "
                   "Only return No findings if none apply.")
-    prompt += "\n\nMandatory review boundary:\n" + boundary
+    prompt += ("\n\nCheck every in-scope passage against every applicable rule in your assignment. "
+               "Report every distinct supported violation with its location. Continue through the last "
+               "passage even after finding an issue. There is no target or maximum finding count."
+               "\n\nMandatory review boundary:\n" + boundary)
     model = os.getenv("PARALLEL_REVIEW_MODEL", "gpt-6.1-terra")
     if "luna" in model.casefold():
         raise ValueError("PARALLEL_REVIEW_MODEL cannot select a Luna model.")
@@ -65,7 +71,8 @@ def _review(job: tuple[str, str, str]) -> str:
                                 env={k: v for k, v in os.environ.items() if not k.endswith("_API_KEY") or k == "OPENAI_API_KEY"})
     if result.returncode or not result.stdout.strip():
         raise RuntimeError(f"{role} reviewer returned no usable report (exit {result.returncode}). Check Codex login and PARALLEL_REVIEW_MODEL.")
-    return f"## {role.capitalize()}\n\n{result.stdout.strip()}\n"
+    source = patch.splitlines()[0] + "\n\n" if patch.startswith("Full file ") else ""
+    return f"## {role.capitalize()}\n\n{source}{result.stdout.strip()}\n"
 
 
 def _review_scope() -> str:
@@ -73,13 +80,4 @@ def _review_scope() -> str:
 
 
 def _guidance_for(role: str) -> str:
-    directory = PROMPTS / "parallel-reviewers"
-    if role not in ROLES["markdown"]:
-        return (directory / f"{role}.md").read_text()
-
-    guidance = "\n".join(path.read_text() for path in sorted((directory / role).glob("*.md")))
-
-    configured = os.getenv("PARALLEL_REVIEW_MARKDOWN_GUIDE")
-    if configured:
-        guidance += "\nAdditional guidance within your assigned role:\n" + Path(configured).expanduser().read_text()
-    return guidance
+    return (REVIEWERS / f"{role}.md").read_text()

@@ -121,11 +121,15 @@ def test_model_inputs_are_limited_to_assigned_edits_and_guidance(tmp_path, monke
     assert len(code_prompts) == len(code_guides)
     assert all(sum(guide in prompt for guide in code_guides) == 1 for prompt in code_prompts)
     assert all(sum(guide in prompt for prompt in code_prompts) == 1 for guide in code_guides)
-    assert len(prompts) == len(code_prompts) + 2
+    markdown_guides = [reviews._guidance_for(role) for role in reviews.ROLES["markdown"]]
+    markdown_prompts = [prompt for prompt in prompts if "MARKDOWN_CANARY" in prompt]
+    assert len(markdown_prompts) == len(markdown_guides)
+    assert all(sum(guide in prompt for guide in markdown_guides) == 1 for prompt in markdown_prompts)
+    assert all(sum(guide in prompt for prompt in markdown_prompts) == 1 for guide in markdown_guides)
     for prompt in prompts:
         assert boundary in prompt
         assert ("PYTHON_CANARY" in prompt) != ("MARKDOWN_CANARY" in prompt)
-        assert ("MARKDOWN_CANARY" in prompt) == ("MARKDOWN_GUIDANCE_CANARY" in prompt)
+        assert "MARKDOWN_GUIDANCE_CANARY" not in prompt
 
 
 @pytest.mark.parametrize(("setting", "expected"), [(0, 0), (2, 2), (3, 3), ("unlimited", 5)])

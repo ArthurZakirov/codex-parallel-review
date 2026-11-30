@@ -34,9 +34,13 @@ The [placement experiment](tests/system/placement-experiment.md) includes a repe
 | [Package and policy ownership](src/parallel-review/prompts/parallel-reviewers/package-and-policy-ownership.md) | Placement of domain decisions and root-level source files |
 | [Error ownership and translation](src/parallel-review/prompts/parallel-reviewers/error-ownership.md) | Failure contracts, dependency direction and translation at caller boundaries |
 
-**Markdown edits.** For shell commands, the hook compares files before and after execution in the tool working directory and literal `cd` destinations. Inside a Git checkout it uses tracked and non-ignored untracked files across the checkout. It also checks explicit file paths in the command. Native patches supply their own edit paths. A new document goes to both reviewers in full. For an existing document, each receives a diff and the enclosing sections. The submission supplies the writing request when available.
+**Markdown edits.** For shell commands, the hook compares files before and after execution in the tool working directory and literal `cd` destinations.
+Inside a Git checkout it uses tracked and non-ignored untracked files across the checkout.
+It also checks explicit file paths in the command.
+Native patches supply their own edit paths.
+Each Markdown rule reviews new documents in full and edits to existing documents through diffs and enclosing sections when available.
 
-| Reviewer | Review question |
+| Rule family | Review question |
 | --- | --- |
 | Reader | Does each group answer the reader’s question with a clear hierarchy? |
 | Representation | Can the reader scan peer items and identify the exact command, file, or operation? |
@@ -53,7 +57,9 @@ With `2`, review-guided edits can trigger one verification pass. Use `0` for no 
 
 **Capture limits.** Workspace comparisons observe changes during a tool call. Concurrent external edits in the same directory can be included. A script that computes a destination in another checkout internally can escape observation. Pass its output path explicitly or run it from the destination checkout. Outside Git, directory snapshots cover immediate files. Background writes after the hook returns and writes through MCP can also escape observation. The hook skips snapshotting the home directory and filesystem root. Native code patches still use their patch evidence.
 
-**Markdown guidance.** Reader receives [Define the parent contract](src/parallel-review/prompts/parallel-reviewers/reader/define-the-parent-contract.md). Representation receives [Group scannable items by semantic type](src/parallel-review/prompts/parallel-reviewers/representation/group-scannable-items-by-semantic-type.md) and [Use exact identifiers and concrete operations](src/parallel-review/prompts/parallel-reviewers/representation/use-exact-identifiers-and-concrete-operations.md). These excerpts are bundled with the plugin. To supplement both roles, set `PARALLEL_REVIEW_MARKDOWN_GUIDE` to an absolute file path.
+**Markdown guidance.** Each rule file in the [reader](src/parallel-review/prompts/parallel-reviewers/reader/) and [representation](src/parallel-review/prompts/parallel-reviewers/representation/) directories runs in its own reviewer session.
+Manual file review runs each applicable rule separately on each selected file.
+The invoking agent resolves paths and the installed plugin supplies the criteria.
 
 ## Review existing files from chat
 
@@ -63,7 +69,7 @@ Directory selections include existing sibling names recursively, even in a clean
 Ask for a tree-only review to inspect organization without sending file contents.
 Automatic reviews check sibling names only when observed paths change.
 
-> $review-scope Review README.md and everything under docs/. Focus on instructions that bury command choices in prose. Apply the confirmed fixes.
+> $review-scope Review README.md and everything under docs/. Apply the confirmed fixes.
 
 The skill sends complete files to the applicable review roles, saves their findings in a temporary `review.md`, and hands the report to the current chat. Folder selection includes supported code and Markdown recursively, including ignored files. Git metadata and symbolic links are skipped. Select a narrower folder when generated dependencies would add unnecessary reviews.
 

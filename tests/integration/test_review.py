@@ -41,7 +41,10 @@ def verify_report(workspace, handoff):
     import re
 
     roles = ("Experience", "Function-readability", "Entry-point-design", "Port-contracts-and-bindings",
-             "Package-and-policy-ownership", "Error-ownership", "Correctness", "Reader", "Representation")
+             "Package-and-policy-ownership", "Error-ownership", "Correctness")
+    rule_root = ROOT / "src/parallel-review/prompts/parallel-reviewers"
+    roles += tuple(path.relative_to(rule_root).with_suffix("").as_posix().capitalize()
+                   for family in ("reader", "representation") for path in sorted((rule_root / family).glob("*.md")))
     sections = re.split(r"(?m)^## (" + "|".join(roles) + r")$", report.read_text())
     assert sections[1::2] == list(roles)
     assert all(body.strip() for body in sections[2::2])
@@ -55,11 +58,7 @@ def verify_followup(workspace):
 
 
 @when("the user edits a paragraph containing setup and two alternative commands")
-def review_dense_instructions(workspace, monkeypatch):
-    # Exercise the shipped prompt independently of the user's optional Markdown guide.
-    guide = workspace / "empty-guide.md"
-    guide.touch()
-    monkeypatch.setenv("PARALLEL_REVIEW_MARKDOWN_GUIDE", str(guide))
+def review_dense_instructions(workspace):
     paragraph = ("First initialize the client with `relay init`. Then choose a delivery mode. "
                  "For a local delivery run `relay local` or for remote delivery run `relay remote`. "
                  "Remote delivery requires a signed certificate.")

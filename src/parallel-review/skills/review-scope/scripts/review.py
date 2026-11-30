@@ -17,7 +17,6 @@ BATCH_CHARS = 48_000
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("paths", type=Path, nargs="+")
-    parser.add_argument("--focus", default="")
     parser.add_argument("--tree-only", action="store_true", help="Review sibling names throughout selected directories.")
     args = parser.parse_args()
 
@@ -27,8 +26,6 @@ def main() -> None:
         parser.error("No reviewable files or directory entries in the selection.")
 
     boundary = (PLUGIN / "prompts/shared/selected-scope.md").read_text().strip()
-    if args.focus:
-        boundary += "\n\nUser's review focus:\n" + args.focus
     batches = evidence_batches(files)
     if tree:
         chunk = []
@@ -41,8 +38,6 @@ def main() -> None:
             size += len(group)
         batches.append({"tree": chunk})
     report = review_batches(batches, boundary)
-    if args.focus:
-        report += "\n## Requested focus\n\n" + args.focus + "\n"
     inventory = ""
     if files:
         inventory = "\n## Reviewed files\n\n" + "\n".join(f"- `{file}`" for file in files)
@@ -81,20 +76,11 @@ def _raise_error(error: OSError) -> None:
 
 def evidence_batches(files: list[Path]) -> list[dict[str, list[str]]]:
     batches = []
-    groups = {}
-    size = 0
     for path in files:
         source = path.read_text(encoding="utf-8")
         numbered = "\n".join(f"{number} | {line}" for number, line in enumerate(source.splitlines(), 1))
         content = f"Full file {path} (line number | literal source):\n{numbered}"
-        if groups and size + len(content) > BATCH_CHARS:
-            batches.append(groups)
-            groups = {}
-            size = 0
-        groups.setdefault(kind(path), []).append(content)
-        size += len(content)
-    if groups:
-        batches.append(groups)
+        batches.append({kind(path): [content]})
     return batches
 
 

@@ -44,7 +44,7 @@
           {
             "type": "command",
             "command": "python3 \"$PLUGIN_ROOT/hooks/python/entry.py\"",
-            "statusMessage": "Recording writing request",
+            "statusMessage": "Loading editing guidance",
             "timeout": 300
           }
         ]

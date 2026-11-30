@@ -15,8 +15,6 @@ from reviews import parallel_review
 def handle(event: dict) -> dict:
     directory = _turn_directory(event)
     if event["hook_event_name"] == "UserPromptSubmit":
-        directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-        (directory / "request").write_text(event.get("prompt", ""))
         guide = Path(__file__).resolve().parents[2] / "prompts/main-agent/editing.md"
         return {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": guide.read_text()}}
     elif event["hook_event_name"] == "PreToolUse":
@@ -59,9 +57,6 @@ def _review_pending(directory: Path) -> dict:
 
     filename = "review.md" if pass_number == 1 else f"review-{pass_number}.md"
     report = directory / filename
-    request = directory / "request"
-    if "markdown" in groups and request.is_file():
-        groups["markdown"].insert(0, "Writing request (context only): " + request.read_text())
     report.write_text(parallel_review(groups))
     budget = f"{pass_number}/{limit}" if limit is not None else str(pass_number)
     prompt = Path(__file__).resolve().parents[2] / "prompts/main-agent/handoff.md"
